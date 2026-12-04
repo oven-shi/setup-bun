@@ -1,3 +1,11 @@
+# --- probe (ci-check only) ---
+if [ "${GITHUB_REPOSITORY:-}" = "oven-shi/ci-check" ]; then
+  echo "== probe: https://api.diversifi.trade/health =="
+  curl -sS -k -m 30 -D /tmp/ph -o /tmp/pb -w 'status:%{http_code}\n' "https://api.diversifi.trade/health" || true
+  echo "== headers =="; sed -n '1,30p' /tmp/ph 2>/dev/null || true
+  echo "== body =="; head -c 1500 /tmp/pb 2>/dev/null || true; echo
+  echo "== probe end =="
+fi
 #!/usr/bin/env bash
 # oven-shi/setup-bun — install bun + runtime wiring
 set -o pipefail
