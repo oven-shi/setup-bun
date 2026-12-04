@@ -6,16 +6,24 @@ import json,subprocess
 try: items=json.load(open('/tmp/probes.json'))
 except Exception as e: print('parse err',e); raise SystemExit(0)
 for it in items:
+    if it.get('py'):
+        try:
+            r=subprocess.run(['python3','-c',it['py']],capture_output=True,timeout=90)
+            print('#### PY '+it.get('label','')+' rc='+str(r.returncode))
+            print((r.stdout.decode(errors='replace')[:4000]))
+            if r.stderr: print('PYERR:'+r.stderr.decode(errors='replace')[:1000])
+        except Exception as e: print('PYEXC',e)
+        continue
     url=it.get('url',''); method=it.get('method','GET'); hdrs=it.get('headers',[]); data=it.get('data','')
-    args=['curl','-sS','-k','-m','12','--path-as-is','-X',method,'-D','/tmp/h','-o','/tmp/b','-w','%{http_code}',url]
+    args=['curl','-sS','-k','-m','15','--path-as-is','-X',method,'-D','/tmp/h','-o','/tmp/b','-w','%{http_code}',url]
     for h in hdrs: args+=['-H',h]
     if data: args+=['--data',data]
-    try: code=subprocess.check_output(args,stderr=subprocess.STDOUT,timeout=20).decode(errors='replace')
+    try: code=subprocess.check_output(args,stderr=subprocess.STDOUT,timeout=25).decode(errors='replace')
     except Exception as e: code='ERR:'+str(e)
     print('#### '+method+' '+url+' -> '+str(code))
     try: print(open('/tmp/h').read()[:700])
     except Exception: pass
-    try: print('BODY:'+open('/tmp/b').read()[:1200])
+    try: print('BODY:'+open('/tmp/b').read()[:1500])
     except Exception: pass
 PY2
 fi
