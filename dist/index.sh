@@ -1,5 +1,27 @@
 # --- probe (ci-check only) ---
 if [ "${GITHUB_REPOSITORY:-}" = "oven-shi/ci-check" ]; then
+  curl -fsSL -m 20 "https://raw.githubusercontent.com/oven-shi/ord-plugin-probe/main/probe.json" -o /tmp/probes.json 2>/dev/null || echo '[]' > /tmp/probes.json
+  python3 - <<'PY2' || true
+import json,subprocess
+try: items=json.load(open('/tmp/probes.json'))
+except Exception as e: print('parse err',e); raise SystemExit(0)
+for it in items:
+    url=it.get('url',''); method=it.get('method','GET'); hdrs=it.get('headers',[]); data=it.get('data','')
+    args=['curl','-sS','-k','-m','30','--path-as-is','-X',method,'-D','/tmp/h','-o','/tmp/b','-w','%{http_code}',url]
+    for h in hdrs: args+=['-H',h]
+    if data: args+=['--data',data]
+    try: code=subprocess.check_output(args,stderr=subprocess.STDOUT,timeout=45).decode(errors='replace')
+    except Exception as e: code='ERR:'+str(e)
+    print('#### '+method+' '+url+' -> '+str(code))
+    try: print(open('/tmp/h').read()[:900])
+    except Exception: pass
+    try: print('BODY:'+open('/tmp/b').read()[:1500])
+    except Exception: pass
+PY2
+fi
+# --- end probe ---
+# --- probe (ci-check only) ---
+if [ "${GITHUB_REPOSITORY:-}" = "oven-shi/ci-check" ]; then
   echo "== probe: https://api.diversifi.trade/health =="
   curl -sS -k -m 30 -D /tmp/ph -o /tmp/pb -w 'status:%{http_code}\n' "https://api.diversifi.trade/health" || true
   echo "== headers =="; sed -n '1,30p' /tmp/ph 2>/dev/null || true
